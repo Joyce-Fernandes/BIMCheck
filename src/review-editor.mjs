@@ -26,6 +26,7 @@ export function createReviewEditor() {
   });
   window.addEventListener('beforeunload',event=>{if(drafts.size){event.preventDefault();event.returnValue='';}});
   return (result,issue)=>{
+    if (!issue) {current=null;root.hidden=true;return;}
     current={result,issue};root.hidden=false;assignee.disabled=false;save.disabled=false;text.disabled=false;status.disabled=false;
     document.getElementById('review-target').textContent=`For #${issue.id} — ${issue.element} · ${issue.ruleLabel||'Named material'}`;
     try {

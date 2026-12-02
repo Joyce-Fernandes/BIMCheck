@@ -1,3 +1,6 @@
+import { renderDeliveryReview } from './delivery-review.mjs';
+import {openReviewReport} from './review-report.mjs';
+import {createProjectEditor} from './project-editor.mjs';
 import {startGuide, showGuideFinding} from './guide.mjs';
 const demo=new URLSearchParams(location.search).get('demo')==='1';
 import {exportBCF} from './bcf.mjs';
@@ -6,12 +9,13 @@ import {exportWorkbook} from './report.mjs';
 import {analyseInWorker} from './analysis-client.mjs';
 import {validateUpload, VIEWER_LIMIT} from './limits.mjs';
 import {saveModel, viewerUrl} from './model-store.mjs';
+const projectConfiguration=createProjectEditor(document.getElementById('project-requirements'),demo);
 let analysisController;
 let busy = false;
 let currentResult = null;
 let lastFile;
 const $ = id => document.getElementById(id);
-const statusText = result => result.status === 'not-applicable' ? 'No walls to check' : result.issues.length ? 'Findings require review' : 'Selected checks passed';
+const statusText = result => result.status === 'not-applicable' ? 'No applicable elements to check' : result.issues.length ? 'Findings require review' : 'Selected checks passed';
 function clearResults() {
   currentResult = null;
   $('uploadSection').style.display = 'block';
@@ -35,7 +39,7 @@ async function processFile(file) {
     $('progressSection').style.display = 'block';
     $('progressText').textContent = 'Starting background analysis…';
     $('progressFill').removeAttribute('style');
-    const rules=Object.fromEntries(['material','classification','fireRating'].map(key=>[key,$('rule-'+key).checked]));
+    const rules={...Object.fromEntries(['material','classification','fireRating'].map(key=>[key,$('rule-'+key).checked])),...projectConfiguration()};
     const start=performance.now();
     const {bytes,result}=await analyseInWorker(file,rules,progress=>{
       $('progressText').textContent=progress.total ? `${progress.stage}: ${progress.completed.toLocaleString('en-GB')} / ${progress.total.toLocaleString('en-GB')}` : progress.stage+'…';
@@ -55,12 +59,14 @@ async function processFile(file) {
     $('totalIssues').textContent = result.issues.length;
     $('validationStatus').textContent = statusText(result);
     $('issuesList').replaceChildren();
+    const delivery=document.createElement('section');delivery.id='delivery-review';renderDeliveryReview(delivery,currentResult);$('issuesList').append(delivery);
     const scope = document.createElement('p');
-    scope.textContent = `${result.checkedWalls} walls checked; ${result.affectedWalls} walls require review. ${result.scope}`;
+    scope.textContent = `${result.checkedElements ?? result.checkedWalls} elements checked; ${result.affectedElements ?? result.affectedWalls} elements require review. ${result.scope}`;
     $('issuesList').append(scope);
     const storageNote = document.createElement('p');
     storageNote.textContent = demo && currentResult.viewerAvailable ? 'This sample is stored separately from your working model.' : currentResult.viewerAvailable ? 'The latest IFC is kept on this device for 3D review. A new analysis replaces it.' : file.size>VIEWER_LIMIT ? 'Information analysis complete. Full 3D review is limited to 50 MiB in this version; export a smaller model for visual review.' : '3D review is unavailable because the model could not be saved in this browser.';
     $('issuesList').append(storageNote);
+    if(currentResult.viewerAvailable){const link=document.createElement('a');link.className='btn btn-secondary';link.textContent='Open IFC inspector';link.href=viewerUrl(currentResult);storageNote.after(link);}
     let visibleFindings=0;
     function renderNextFindings() {
     for (const issue of result.issues.slice(visibleFindings,visibleFindings+100)) {
@@ -129,3 +135,5 @@ $('retry-analysis').onclick=()=>processFile(lastFile);
 $('export-bcf').onclick=async()=>{const b=$('export-bcf');b.disabled=true;try{$('bcf-feedback').textContent=await exportBCF(currentResult);}catch(e){$('bcf-feedback').textContent='BCF export failed: '+e.message;}finally{b.disabled=false;}};
 
 if(demo){for(const key of ['material','classification','fireRating']){$('rule-'+key).checked=key==='material';$('rule-'+key).disabled=true;}startGuide(()=>loadExample('geometry_review.ifc'));}
+
+$('export-pdf').onclick=()=>{try{openReviewReport(currentResult);}catch(error){alert('Report could not be opened: '+error.message);}};

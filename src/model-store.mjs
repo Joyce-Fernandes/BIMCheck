@@ -29,7 +29,8 @@ export async function readModel(analysisId, demo = false) {
   }); } finally { db.close(); }
 }
 export function viewerUrl(result, id, rule = 'material') {
-  const params = new URLSearchParams({analysis:result.analysisId, id:String(id), rule});
+  const params = new URLSearchParams({analysis:result.analysisId});
+  if (id !== undefined) {params.set('id',String(id));params.set('rule',rule);}
   if(result.demo)params.set('demo','1');
   return `viewer.html?${params}`;
 }

@@ -1,6 +1,6 @@
 [build]
   publish = "src"
-  command = "npm run test:real && npm run test:3d && npm run test:reviews && npm run test:workflow && npm run test:large && npm run test:bcf"
+  command = "npm run test:real && npm run test:3d && npm run test:reviews && npm run test:workflow && npm run test:large && npm run test:bcf && npm run test:inspector && npm run test:construction"
 
 [build.environment]
   NODE_VERSION = "22"

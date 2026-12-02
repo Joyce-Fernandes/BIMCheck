@@ -1,0 +1,188 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4f3fa;
+  color: #172d42;
+  font:
+    14px/1.6 'Segoe UI',
+    Arial,
+    sans-serif;
+}
+nav {
+  max-width: 900px;
+  margin: 20px auto;
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+nav p {
+  flex-basis: 100%;
+  margin: 0;
+}
+a {
+  color: #6654c5;
+}
+button {
+  background: #6654c5;
+  color: white;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+}
+main {
+  max-width: 900px;
+  margin: 20px auto;
+  background: white;
+  padding: 48px;
+  border-radius: 12px;
+}
+.eyebrow {
+  color: #6654c5;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+h1 {
+  font-size: 32px;
+  line-height: 1.2;
+}
+h2 {
+  font-size: 21px;
+  border-bottom: 1px solid #deddeb;
+  padding-bottom: 8px;
+  margin-top: 32px;
+}
+h3 {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.project-title {
+  font-size: 20px;
+}
+.summary {
+  background: #eeebfa;
+  padding: 16px;
+  font-weight: 600;
+}
+dl {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 8px;
+}
+dt {
+  font-weight: 600;
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+th,
+td {
+  text-align: left;
+  padding: 9px;
+  border-bottom: 1px solid #deddeb;
+  overflow-wrap: anywhere;
+}
+th {
+  background: #f3f1fa;
+}
+.requirement,
+.identity,
+.snapshot-note,
+.report-footer {
+  font-size: 12px;
+}
+.report-finding {
+  border-bottom: 1px solid #deddeb;
+  padding: 12px 0 24px;
+  break-inside: avoid;
+}
+.report-finding p {
+  overflow-wrap: anywhere;
+}
+.comment {
+  white-space: pre-wrap;
+  background: #f6f5fb;
+  padding: 12px;
+}
+.report-finding img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  break-inside: avoid;
+}
+.report-footer {
+  margin-top: 30px;
+  color: #686579;
+}
+@page {
+  size: A4;
+  margin: 16mm;
+}
+@media print {
+  body {
+    background: white;
+    font-size: 10pt;
+  }
+  nav {
+    display: none;
+  }
+  main {
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    max-width: none;
+  }
+  h1 {
+    font-size: 25pt;
+  }
+  h2 {
+    font-size: 16pt;
+    break-after: avoid;
+  }
+  h3 {
+    break-after: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  .summary,
+  th,
+  .comment {
+    print-color-adjust: exact;
+  }
+  .report-finding img {
+    max-height: 60mm;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+}
+@media (max-width: 600px) {
+  main {
+    padding: 24px;
+  }
+  dl {
+    grid-template-columns: 1fr;
+  }
+  dd {
+    margin-bottom: 10px;
+  }
+}

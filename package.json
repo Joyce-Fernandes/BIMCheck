@@ -26,7 +26,10 @@
     "test:reviews": "node tests/reviews.cjs",
     "test:workflow": "node tests/project-workflow.cjs",
     "test:large": "node tests/large-analysis.cjs",
-    "test:bcf": "node tests/bcf.cjs"
+    "test:bcf": "node tests/bcf.cjs",
+    "test:inspector": "node tests/inspector.cjs",
+    "test:e2e:inspector": "cypress run --config-file cypress/inspector.config.cjs",
+    "test:construction": "node tests/construction-workflow.cjs"
   },
   "keywords": [
     "bim",

@@ -38,7 +38,7 @@ export function viewerGuide(){
   mount(true);
   // Keep navigation inside the demo until the visitor chooses to exit.
   const back=document.querySelector('.nav>a:last-child');back.href='index.html?demo=1';back.textContent='Restart demo';
-  step(3,'Find the wall in context.','The orange wall is the element behind the finding. Drag to orbit, scroll to zoom, or use Isolate wall to inspect it.','Next: add a review',()=>{
+  step(3,'Find the wall in context.','The orange wall is the element behind the finding. Drag to orbit, scroll to zoom, or use Isolate element to inspect it.','Next: add a review',()=>{
     step(3,'Record the next action.','Write a short observation below, optionally choose a responsible person and status, then select Save note. Example: “Please confirm and assign the intended wall material.”');
     document.getElementById('review-text').focus();
     document.getElementById('review-editor').scrollIntoView({block:'nearest'});

@@ -75,3 +75,38 @@ Validation: `npm run test:bcf` tests ZIP round trips, XML escaping, saved review
 ## Guided first visit
 
 Select **Take a guided demo** on the home page. Four stages use the real `geometry_review.ifc` fixture: analyse, understand the missing-material finding, locate and annotate the wall, then export BCF. Snapshot capture is optional. The demo uses only the material check without changing saved check preferences. Its model is stored under a separate IndexedDB key and is not written to the working dashboard or analysis history. Exit/restart controls remain available. Reloading restarts the guidance for the current page; saved review notes remain associated with that demo analysis. No public deployment is performed by this change.
+
+
+## Interactive IFC data inspector
+
+The 3D workspace supports selecting IFC elements by clicking their geometry or entering an Express ID. The collapsible properties panel shows identity, material associations, classifications, property sets and available quantities. Element data and type data are labelled separately; values are not merged or rewritten. Unsupported values and missing data are explicit. Units are read from the quantity/property or the project; no missing quantities are calculated.
+
+The viewer reuses the saved analysis. Green means a checked element passes the selected information checks; red means it has a finding; grey means unchecked. Orange indicates the selection. Geometric children are highlighted when inspecting a composite parent, but do not inherit that parent's validation status. The panel links each finding to its existing review notes and BCF controls. Resolving a review note does not change validation results. Passed models can be opened through **Open IFC inspector**.
+
+Detailed properties are read on demand through the viewer's existing web-ifc instance. Compact relationship indexes are built in batches, with a 20-element LRU cache and a 2,000-record display budget per selection. Very deep/cyclic relationships are omitted with an explanation. The parser stays open alongside the geometry until the viewer closes, so peak memory is higher than geometry-only review. Actual capacity depends on model complexity and the device. Limits remain **100 MiB analysis / 50 MiB 3D**. Processing remains in the browser; this feature adds no external service or runtime dependency.
+
+Controls: click to inspect; drag to orbit; **Isolate element** hides other geometry; **Fit model** restores all geometry and fits the camera while retaining selection; **Reset view** clears selection and restores visibility, opacity and camera. **Properties** collapses the inspector. At narrower widths the inspector stacks below the viewport.
+
+Validation: `npm run test:inspector` exercises real IFC4/IFC2x3 property extraction, identity checks, rule synchronization, cache eviction and safe text rendering. `npm run test:e2e:inspector` runs the dedicated Cypress suite (start the local server first); it does not use the legacy support file that suppresses browser exceptions. CI installs the Cypress browser runner and runs this suite after the existing integration suites.
+
+
+## Construction review workspace
+
+- **Search and filters:** name, GlobalId, Express ID, IFC category, validation result and finding rule. Combine filters, show only matches, focus matches or clear them. The list is paginated in groups of 100.
+- **Spatial navigation:** expand project, site, building, storey and element relationships. View a branch in the model. The tree reflects IFC relationships; it does not invent missing storeys.
+- **Project requirements:** configure up to 50 single-value property checks by category, property set and name, with optional exact allowed values. Names and values are case-sensitive. Element properties take precedence over inherited type properties. Unsupported or ambiguous values produce findings. Save up to 20 named configurations locally; built-in wall check toggles remain separate. This does not implement IDS or engineering compliance checks.
+- **Visual delivery comparison:** choose an earlier analysis with identical rules. Red = new findings, amber = persisting, green = no longer failing and grey = no mapped change. Orange remains the selected element. Matching uses unique GlobalIds and the current model geometry. Removed, ambiguous and no-longer-applicable findings are not presented as resolved elements. This compares findings, not geometry; only the latest working IFC is retained for 3D.
+- **Review report / PDF:** opens a printable English report containing the analysis identity, scope, rule counts, requirements, findings, saved comments, review statuses, assignees and saved snapshots. Choose **Print / Save PDF**, then **Save as PDF** in the browser dialog. Unsaved drafts are excluded. Snapshot images have a cumulative 32 MiB budget with explicit omission notices. No data is sent to a reporting service.
+
+The existing limits remain 100 MiB for analysis and 50 MiB for full 3D review. Navigation stores compact element identities and loads spatial branches lazily; detailed properties remain on-demand. Histories, project configurations and review notes belong to this browser, not a shared project server.
+
+Run `npm run test:construction` for real IFC property checks, spatial relationships, filter intersections, comparison identity/applicability and report content. The dedicated browser suite also includes `cypress/e2e/construction.cy.js` and runs with `npm run test:e2e:inspector`.
+
+
+## Guided architecture delivery
+
+The homepage offers an opt-in starter checklist for architecture coordination. Users explicitly select suggested properties (wall IsExternal / LoadBearing, door FireRating), adapt the requirement source, rationale, allowed values and review priority, and then analyse an IFC. The checklist is a product suggestion, not a normative specification or certification. FireRating presence alone does not verify fire performance.
+
+Saved project profiles now also retain the selected built-in wall checks and delivery purpose. Existing profiles remain readable. Results are grouped by rule and review priority with lazy, paginated finding lists; categories with no applicable elements are distinct from passing checks. Custom-property findings record the expected value, actual value and element/type origin, available in the results, viewer and PDF. This adds report content without redesigning its layout.
+
+Requirement metadata is preserved per analysis. Changes to reference text or review priority do not invalidate version comparisons; changes to executable requirements still do. This workflow remains browser-local and does not add accounts, shared projects, IDS conformance or automated delivery approval.

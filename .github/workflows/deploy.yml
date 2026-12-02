@@ -33,3 +33,15 @@ jobs:
         npm run test:workflow
         npm run test:large
         npm run test:bcf
+
+        npm run test:inspector
+        npm run test:construction
+
+    - name: Install browser test runner
+      run: npx cypress install
+
+    - name: Test IFC inspector in browser
+      run: |
+        npm start > /tmp/bimcheck-server.log 2>&1 &
+        for attempt in {1..30}; do curl -fsS http://localhost:3000/index.html > /dev/null && break; sleep 1; done
+        npm run test:e2e:inspector
