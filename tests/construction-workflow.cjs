@@ -349,3 +349,10 @@ test('delivery groups order user priorities and distinguish not-applicable from 
   assert.match(root.textContent, /No applicable elements were checked/);
   delete global.document;
 });
+
+test('validation retains compact IFC category and spatial identity for grouping',()=>{
+ const result=validate(api,bytes(''),IFC,{customRules:[door]});
+ const issue=result.issues.find(i=>i.id===70);
+ assert.equal(issue.entity,'IFCDOOR');
+ assert.deepEqual(issue.storeys,[{id:61,name:'Ground floor'}]);
+});

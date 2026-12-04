@@ -1,5 +1,6 @@
 import { coordinationChecklist, deliveryPurpose } from './delivery-review.mjs';
 import { categories, normalizeRequirements } from './project-rules.mjs';
+import { parseReviewBackup, REVIEW_BACKUP_LIMIT } from './review-backup.mjs';
 export function createProjectEditor(root, disabled = false) {
   const key = 'bimcheck_projects_v1';
   let profiles = [],
@@ -33,6 +34,67 @@ export function createProjectEditor(root, disabled = false) {
   const fresh = el('button', 'New project');
   fresh.type = 'button';
   fresh.className = 'btn btn-outline';
+  const restore = el('details');
+  restore.append(el('summary', 'Load project checks from a review backup'));
+  const backupInput = el('input');
+  backupInput.type = 'file';
+  backupInput.accept = '.json,application/json';
+  backupInput.id = 'review-config-file';
+  backupInput.setAttribute('aria-label', 'Review backup configuration');
+  const backupStatus = el('p');
+  backupStatus.setAttribute('role', 'status');
+  const applyBackup = el('button', 'Use backup checks');
+  applyBackup.type = 'button';
+  applyBackup.className = 'btn btn-outline';
+  applyBackup.hidden = true;
+  applyBackup.id = 'apply-backup-checks';
+  restore.append(
+    el(
+      'p',
+      'Load checks before analysing the original IFC. This replaces the current unsaved check form, not your saved projects. Restore notes in the IFC inspector afterwards.'
+    ),
+    backupInput,
+    backupStatus,
+    applyBackup
+  );
+  root.append(restore);
+  let pendingConfig,
+    configVersion = 0;
+  backupInput.onchange = async () => {
+    const version = ++configVersion;
+    pendingConfig = null;
+    applyBackup.hidden = true;
+    const file = backupInput.files[0];
+    if (!file) return;
+    try {
+      if (file.size > REVIEW_BACKUP_LIMIT)
+        throw new Error('Choose a review backup up to 10 MiB.');
+      const backup = parseReviewBackup(await file.text());
+      if (version !== configVersion) return;
+      pendingConfig = backup.configuration;
+      backupStatus.textContent = `Checks for ${backup.model.fileName}: ${pendingConfig.customRules.length} project requirements. Select Use backup checks, then analyse the original IFC.`;
+      applyBackup.hidden = false;
+    } catch (error) {
+      if (version === configVersion) backupStatus.textContent = error.message;
+    }
+  };
+  applyBackup.onclick = () => {
+    if (!pendingConfig || disabled) return;
+    select.value = '';
+    name.value = pendingConfig.projectName;
+    rules = pendingConfig.customRules;
+    purpose = pendingConfig.deliveryPurpose;
+    for (const [key, checked] of Object.entries(pendingConfig.rules)) {
+      const input = document.getElementById('rule-' + key);
+      if (input) input.checked = checked;
+    }
+    deliveryStatus.textContent = purpose || 'Custom project requirements.';
+    render();
+    applyBackup.hidden = true;
+    pendingConfig = null;
+    backupStatus.textContent =
+      'Backup checks applied to this form. Analyse the original IFC, then restore the review in the inspector.';
+  };
   const renderProfiles = () => {
     select.replaceChildren(new Option('Unsaved project', ''));
     for (const p of profiles) select.add(new Option(p.name, p.id));

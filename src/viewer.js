@@ -1,5 +1,16 @@
 import { openReviewReport } from './review-report.mjs';
 import { buildModelCatalog, mountExplorer } from './model-explorer.mjs';
+import { mountModelTable } from './model-table.mjs';
+import { mountReviewBackup } from './review-backup-ui.mjs';
+import { mountSavedViews } from './saved-views-ui.mjs';
+import { createCutGuides } from './cut-guides.mjs';
+import { mountMeasurementTool } from './measurement-tool.mjs';
+import { supportsMeasurementUnits } from './measurements.mjs';
+import {
+  mountSectionCuts,
+  defaultCuts,
+  pointSurvivesCuts,
+} from './section-cuts.mjs';
 import { viewerGuide } from './guide.mjs';
 import { saveSnapshot, exportBCF } from './bcf.mjs';
 import { createReviewEditor } from './review-editor.mjs';
@@ -67,7 +78,14 @@ const statusMaterials = Object.fromEntries(
     new THREE.MeshPhongMaterial({ color, side: THREE.DoubleSide }),
   ])
 );
-let explorer,
+let measurementTool,
+  cutGuides,
+  sectionCuts,
+  activeCutPlanes = [],
+  savedViews,
+  reviewBackup,
+  explorer,
+  modelTable,
   filterIds = null,
   visualDiff = null;
 const changeMaterials = Object.fromEntries(
@@ -95,7 +113,25 @@ function message(text) {
   $('message').hidden = !text;
 }
 function draw() {
-  if (renderer) renderer.render(scene, camera);
+  if (!renderer) return;
+  renderer.render(scene, camera);
+  if (measurementTool) {
+    measurementTool.update();
+    const planes = renderer.clippingPlanes;
+    renderer.clippingPlanes = [];
+    renderer.autoClear = false;
+    renderer.render(measurementTool.scene, camera);
+    renderer.autoClear = true;
+    renderer.clippingPlanes = planes;
+  }
+  if (cutGuides && !$('section-cuts').hidden) {
+    const planes = renderer.clippingPlanes;
+    renderer.clippingPlanes = [];
+    renderer.autoClear = false;
+    renderer.render(cutGuides.scene, camera);
+    renderer.autoClear = true;
+    renderer.clippingPlanes = planes;
+  }
 }
 function fit(box) {
   if (box.isEmpty()) return;
@@ -161,6 +197,7 @@ function selectIssue(result, id, rule, focus = true) {
   selectedId = id;
   selectedIds = propertyReader.geometryIds(id);
   explorer?.select(id);
+  modelTable?.select(id);
   $('element-id').value = id;
   const version = ++selectionVersion;
   $('properties-content').textContent = 'Reading element properties…';
@@ -279,6 +316,11 @@ function dispose() {
   observer?.disconnect();
   controls?.dispose();
   explorer?.dispose();
+  modelTable?.dispose();
+  reviewBackup?.dispose();
+  savedViews?.dispose();
+  cutGuides?.dispose();
+  measurementTool?.dispose();
   propertyReader?.clear();
   propertyReader = undefined;
   if (model !== undefined && model >= 0) {
@@ -406,7 +448,76 @@ async function start() {
   }
   message('Indexing model navigation…');
   const catalog = await buildModelCatalog(api, model, IFC, yieldFrame);
+  const cutBounds = new THREE.Box3().setFromObject(group);
+  cutGuides = createCutGuides(cutBounds);
+  sectionCuts = mountSectionCuts(
+    $('section-cuts'),
+    cutBounds.isEmpty()
+      ? null
+      : { min: cutBounds.min.toArray(), max: cutBounds.max.toArray() },
+    (planes, state) => {
+      activeCutPlanes = planes;
+      cutGuides.update(state);
+      renderer.clippingPlanes = planes.map(
+        (p) => new THREE.Plane(new THREE.Vector3(...p.normal), p.constant)
+      );
+      draw();
+    }
+  );
+  $('toggle-cuts').disabled = cutBounds.isEmpty();
+  const toggleCuts = (open) => {
+    if (open) measurementTool?.close();
+    $('section-cuts').hidden = !open;
+    $('toggle-cuts').setAttribute('aria-expanded', String(open));
+    draw();
+  };
+  $('toggle-cuts').onclick = () => toggleCuts($('section-cuts').hidden);
+  $('close-cuts').onclick = () => {
+    toggleCuts(false);
+    $('toggle-cuts').focus();
+  };
+  $('section-cuts').onkeydown = (event) => {
+    if (event.key === 'Escape') {
+      toggleCuts(false);
+      $('toggle-cuts').focus();
+    }
+  };
+  measurementTool = mountMeasurementTool($('measurement-panel'), {
+    bytes,
+    camera,
+    viewport,
+    draw,
+    toggleButton: $('toggle-measure'),
+    supported:
+      !cutBounds.isEmpty() && supportsMeasurementUnits(api, model, IFC),
+    visible: (p, id) =>
+      pointSurvivesCuts(p, activeCutPlanes) &&
+      (!id || (parts.get(id) || []).some((mesh) => mesh.visible)),
+  });
+  $('toggle-measure').disabled = cutBounds.isEmpty();
+  const toggleMeasure = $('toggle-measure').onclick;
+  $('toggle-measure').onclick = () => {
+    toggleCuts(false);
+    toggleMeasure();
+  };
+  reviewBackup = mountReviewBackup($('review-backup'), result, bytes, () => {
+    if (selectedId)
+      selectIssue(
+        result,
+        selectedId,
+        $('issue-select').value.split('|')[1],
+        false
+      );
+  });
+  modelTable = mountModelTable($('model-table'), {
+    select: (id) => selectIssue(result, id),
+    reader: propertyReader,
+    validation,
+    result,
+    catalog,
+  });
   explorer = mountExplorer($('model-explorer'), catalog, result, validation, {
+    onMatches: (matches, filters) => modelTable.update(matches, filters),
     select: (id) => selectIssue(result, id),
     focus: (ids) => {
       isolated = false;
@@ -462,10 +573,13 @@ async function start() {
     selectIssue(result, Number($('element-id').value));
   };
   const reset = () => {
+    measurementTool?.reset();
+    sectionCuts?.reset();
     selectionVersion++;
     selectedId = undefined;
     selectedIds.clear();
     explorer?.resetAll();
+    modelTable?.select(undefined);
     isolated = false;
     $('isolate').setAttribute('aria-pressed', 'false');
     $('isolate').disabled = true;
@@ -517,6 +631,25 @@ async function start() {
   let pointerStart,
     pointerMoved = false;
   const activePointers = new Set();
+  const pickAt = (event) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(
+      new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      ),
+      camera
+    );
+    return raycaster
+      .intersectObjects(
+        group.children.filter((mesh) => mesh.visible),
+        false
+      )
+      .find((hit) => pointSurvivesCuts(hit.point.toArray(), activeCutPlanes));
+  };
+  let hoverScheduled = false,
+    hoverEvent;
   renderer.domElement.addEventListener('pointerdown', (event) => {
     activePointers.add(event.pointerId);
     pointerMoved = activePointers.size > 1;
@@ -528,6 +661,17 @@ async function start() {
     };
   });
   renderer.domElement.addEventListener('pointermove', (event) => {
+    if (measurementTool?.active && !pointerStart) {
+      hoverEvent = { clientX: event.clientX, clientY: event.clientY };
+      if (!hoverScheduled) {
+        hoverScheduled = true;
+        requestAnimationFrame(() => {
+          hoverScheduled = false;
+          if (!closed && measurementTool?.active)
+            measurementTool.move(pickAt(hoverEvent), hoverEvent);
+        });
+      }
+    }
     if (
       pointerStart &&
       Math.hypot(
@@ -548,6 +692,10 @@ async function start() {
       return;
     }
     pointerStart = null;
+    if (measurementTool?.active) {
+      measurementTool.pick(pickAt(event), event);
+      return;
+    }
     const rect = renderer.domElement.getBoundingClientRect();
     const point = new THREE.Vector2(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,
@@ -555,12 +703,93 @@ async function start() {
     );
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(point, camera);
-    const hit = raycaster.intersectObjects(
-      group.children.filter((mesh) => mesh.visible),
-      false
-    )[0];
+    const hit = raycaster
+      .intersectObjects(
+        group.children.filter((mesh) => mesh.visible),
+        false
+      )
+      .find((hit) => pointSurvivesCuts(hit.point.toArray(), activeCutPlanes));
     if (hit)
       selectIssue(result, hit.object.userData.expressID, undefined, false);
+  });
+  savedViews = mountSavedViews($('saved-views'), {
+    bytes,
+    result,
+    capture(kind) {
+      const filters = explorer.capture();
+      explorer.validateState(filters);
+      if (kind === 'filters') return { filters };
+      return {
+        filters,
+        cuts: sectionCuts.capture(),
+        camera: {
+          position: camera.position.toArray(),
+          target: controls.target.toArray(),
+          up: camera.up.toArray(),
+          near: camera.near,
+          far: camera.far,
+          fov: camera.fov,
+          zoom: camera.zoom,
+        },
+        selection: selectedId
+          ? {
+              id: selectedId,
+              globalId: catalog.records.get(selectedId)?.globalId || '',
+              rule: $('issue-select').value.split('|')[1] || '',
+            }
+          : null,
+        isolated,
+        transparent: $('context').checked,
+        propertiesOpen: !$('properties-panel').hidden,
+      };
+    },
+    restore(state, kind) {
+      // Check dependencies before changing anything in the workspace.
+      explorer.validateState(state.filters);
+      if (kind === 'filters') {
+        explorer.restore(state.filters);
+        return;
+      }
+      if (state.selection) {
+        const record = catalog.records.get(state.selection.id);
+        if (!record || record.globalId !== state.selection.globalId)
+          throw new Error('The saved element does not match this model.');
+        resolveSelection(
+          api,
+          model,
+          result,
+          state.selection.id,
+          state.selection.rule || undefined
+        );
+      }
+      reset();
+      if (state.selection)
+        selectIssue(
+          result,
+          state.selection.id,
+          state.selection.rule || undefined,
+          false
+        );
+      // Restore filters after selection, which can otherwise clear a spatial filter.
+      explorer.restore(state.filters);
+      sectionCuts.restore(state.cuts || defaultCuts());
+      isolated = state.isolated && selectedParts().length > 0;
+      $('isolate').setAttribute('aria-pressed', String(isolated));
+      $('context').checked = state.transparent;
+      $('context').onchange();
+      if (!$('properties-panel').hidden !== state.propertiesOpen)
+        $('toggle-properties').click();
+      camera.position.fromArray(state.camera.position);
+      camera.up.fromArray(state.camera.up);
+      controls.target.fromArray(state.camera.target);
+      camera.near = state.camera.near;
+      camera.far = state.camera.far;
+      camera.fov = state.camera.fov;
+      camera.zoom = state.camera.zoom;
+      camera.updateProjectionMatrix();
+      controls.update();
+      updateAppearance();
+    },
   });
   const requestedId = params.get('id'),
     requestedRule = params.get('rule'),

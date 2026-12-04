@@ -114,6 +114,10 @@ export async function createPropertyReader(
       globalId: scalar(element.GlobalId),
       entity: entity(element),
       name: scalar(element.Name),
+      identity: {
+        globalId: propertyValue(element.GlobalId),
+        name: propertyValue(element.Name),
+      },
       materials: [],
       classifications: [],
       propertySets: [],
@@ -228,7 +232,16 @@ export async function createPropertyReader(
         ? values.join(' · ')
         : `Unsupported ${entity(line)}`;
       const unit = unitFor(line, line.NominalValue);
-      rows.push({ name, value: value + (unit ? ` · ${unit}` : '') });
+      rows.push({
+        name,
+        value: value + (unit ? ` · ${unit}` : ''),
+        data: Object.fromEntries(
+          found.map((key) => [key, propertyValue(line[key])])
+        ),
+        unit: unit || null,
+        entity: entity(line),
+        supported: found.length > 0,
+      });
     }
     function set(id, origin) {
       if (limited()) return;
@@ -284,4 +297,14 @@ export async function createPropertyReader(
       for (const index of Object.values(indexes)) index.clear();
     },
   };
+}
+
+// Preserve IFC primitive values without following references or expanding geometry.
+export function propertyValue(value) {
+  if (value == null) return null;
+  if (Array.isArray(value)) return value.map(propertyValue);
+  if (typeof value !== 'object') return value;
+  if (value.type === 5) return { reference: value.value };
+  if ('value' in value) return propertyValue(value.value);
+  return { unsupported: true };
 }

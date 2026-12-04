@@ -73,6 +73,39 @@ test('materials and classification system are inherited explicitly; quantities u
   assert.match(data.quantities[0].rows[0].value, /3.*METRE.*project/);
   assert.equal(reader.get(56).materials.length, 0);
 });
+
+test('JSON export retains real IFC typed values, inheritance, units and validation', async () => {
+  const { exportElementJSON } = await import('../src/json-export.mjs');
+  const result = validate(api, bytes, IFC, {
+    material: true,
+    fireRating: true,
+  });
+  const { blob } = await exportElementJSON({
+    records: [{ id: 2 }],
+    reader,
+    validation: select.createValidationIndex(result),
+    metadata: { scope: 'selected' },
+  });
+  const data = JSON.parse(await blob.text()).elements[0];
+  const direct = data.propertySets.find((s) => s.origin === 'Element');
+  const inherited = data.propertySets.find((s) => s.origin.startsWith('Type'));
+  assert.equal(
+    direct.rows.find((p) => p.name === 'ZeroValue').data.NominalValue,
+    0
+  );
+  assert.equal(
+    inherited.rows.find((p) => p.name === 'IsExternal').data.NominalValue,
+    false
+  );
+  assert.equal(
+    direct.rows.find((p) => p.name === 'FireRating').data.NominalValue,
+    ''
+  );
+  assert.equal(data.quantities[0].rows[0].data.LengthValue, 3);
+  assert.match(data.quantities[0].rows[0].unit, /METRE/);
+  assert.equal(data.validation.status, 'Failed');
+  assert.equal(data.globalId, '0000000000000000000002');
+});
 test('selection supports passed and unchecked elements but rejects mismatched identity and rule', () => {
   const result = validate(api, bytes, IFC, {
     material: true,

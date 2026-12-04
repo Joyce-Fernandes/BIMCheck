@@ -218,6 +218,55 @@ export function validateModel(
       }
     }
     issues.push(...custom.issues);
+    // Keep only compact finding metadata; geometry and property sets stay out of results.
+    if (issues.length) {
+      progress('Locating findings in the spatial structure');
+      const parents = new Map(),
+        storeys = new Map();
+      for (const id of ids(IFC.IFCBUILDINGSTOREY))
+        storeys.set(id, read(id).Name?.value || 'Unnamed storey');
+      for (const [type, parent, children] of [
+        [
+          IFC.IFCRELCONTAINEDINSPATIALSTRUCTURE,
+          'RelatingStructure',
+          'RelatedElements',
+        ],
+        [IFC.IFCRELAGGREGATES, 'RelatingObject', 'RelatedObjects'],
+        [IFC.IFCRELNESTS, 'RelatingObject', 'RelatedObjects'],
+      ])
+        for (const id of ids(type)) {
+          const rel = read(id);
+          for (const child of rel[children] || []) {
+            if (!parents.has(child.value)) parents.set(child.value, new Set());
+            parents.get(child.value).add(rel[parent]?.value);
+          }
+        }
+      const metadata = new Map();
+      for (const issue of issues) {
+        if (!metadata.has(issue.id)) {
+          const seen = new Set(),
+            pending = [issue.id],
+            found = new Set();
+          while (pending.length) {
+            const id = pending.pop();
+            if (seen.has(id)) continue;
+            seen.add(id);
+            if (storeys.has(id)) {
+              found.add(id);
+              continue;
+            }
+            for (const parent of parents.get(id) || []) pending.push(parent);
+          }
+          metadata.set(issue.id, {
+            entity: api.GetNameFromTypeCode(read(issue.id).type),
+            storeys: [...found]
+              .sort((a, b) => a - b)
+              .map((id) => ({ id, name: storeys.get(id) })),
+          });
+        }
+        Object.assign(issue, metadata.get(issue.id));
+      }
+    }
     const checkedWalls = elements.filter((e) => walls.has(e.id)).length;
     return {
       totalElements,

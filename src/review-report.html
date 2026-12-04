@@ -15,6 +15,26 @@
         Preparing report and saved snapshots…
       </p>
     </nav>
+    <form id="report-details" class="report-options">
+      <h2>Report details</h2>
+      <p>
+        Complete the cover information, then update the preview. To include cuts
+        and measurements, capture a snapshot for each finding in the 3D viewer
+        before opening this report.
+      </p>
+      <div class="report-fields">
+        <label>Project name<input name="project" maxlength="160" /></label>
+        <label>Prepared by<input name="preparedBy" maxlength="160" /></label>
+        <label>Organisation<input name="organisation" maxlength="160" /></label>
+        <label>Report reference<input name="reference" maxlength="80" /></label>
+        <label
+          >Revision<input name="revision" maxlength="30" value="01"
+        /></label>
+      </div>
+      <button id="update-report" type="submit" disabled>
+        Update report preview
+      </button>
+    </form>
     <main id="report"></main>
     <script type="module" src="review-report-page.js"></script>
   </body>

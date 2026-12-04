@@ -1,8 +1,8 @@
+import {mountFindingGroups} from './finding-groups.mjs';
 import { renderDeliveryReview } from './delivery-review.mjs';
 import {openReviewReport} from './review-report.mjs';
 import {exportBCF} from './bcf.mjs';
 import {readHistory, compareAnalyses} from './comparison.mjs';
-import {readReview} from './reviews.mjs';
 import {exportWorkbook} from './report.mjs';
 import {viewerUrl} from './model-store.mjs';
 const $ = id => document.getElementById(id);
@@ -50,25 +50,8 @@ try {
     }
     $('review-count').textContent = `${r.issues.length} ${r.issues.length === 1 ? 'issue' : 'issues'}`;
     if (!r.issues.length) { $('table-wrap').hidden=true; $('no-issues').hidden=false; $('no-issues').textContent=checked ? 'No issues found by the selected checks.' : 'There are no applicable elements in this file to check.'; }
-    let shown=0;
-    const more=document.createElement('button');more.className='button';more.textContent='Show next 100 findings';$('table-wrap').after(more);
-    function renderFindings() {
-    for (const issue of r.issues.slice(shown,shown+100)) {
-      const row = document.createElement('tr');
-      for (const value of [`#${issue.id}`,issue.element,issue.ruleLabel||'Named material']) {const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
-      const reviewCell=document.createElement('td');
-      const updateStatus=()=>{try{const note=r.analysisId?readReview(r,issue):{status:'Open'};reviewCell.textContent=note.status+(note.assignee?' · '+note.assignee:'');}catch{reviewCell.textContent='Unavailable';}};
-      updateStatus();window.addEventListener('storage',updateStatus);window.addEventListener('pageshow',updateStatus);row.append(reviewCell);
-      const action = document.createElement('td');
-      if (r.viewerAvailable && r.analysisId) {
-        const link = document.createElement('a'); link.className = 'button'; link.textContent = 'View in 3D'; link.href = viewerUrl(r, issue.id, issue.ruleId); action.append(link);
-      } else { action.textContent = 'Run a new analysis to enable 3D'; }
-      row.append(action);
-      $('issues').append(row);
-    }
-    shown+=100;more.hidden=shown>=r.issues.length;
-    }
-    more.onclick=renderFindings;renderFindings();
+    const groups=document.createElement('section');groups.id='finding-groups';
+    $('table-wrap').before(groups);mountFindingGroups(r,groups);
   }
 } catch {
   $('content').hidden = true; $('empty').hidden=false;

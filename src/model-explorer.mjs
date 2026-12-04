@@ -118,7 +118,7 @@ export function mountExplorer(
   catalog,
   result,
   validation,
-  { select, show, focus }
+  { select, show, focus, onMatches = () => {} }
 ) {
   const el = (tag, text) => {
     const item = document.createElement(tag);
@@ -127,6 +127,7 @@ export function mountExplorer(
   };
   let matches = [],
     scope = null,
+    branchRoot = null,
     diff = null,
     selected,
     limit = 100,
@@ -252,6 +253,15 @@ export function mountExplorer(
       button.onclick = () => select(item.id);
       list.append(button);
     }
+    onMatches(matches, {
+      query: query.value,
+      entity: entity.value,
+      status: status.value,
+      rule: rule.value,
+      change: change.value,
+      baseline: baseline.value || null,
+      scope: scope ? [...scope] : null,
+    });
     more.hidden = limit >= matches.length;
     focusButton.disabled = !matches.length;
     show(
@@ -262,12 +272,14 @@ export function mountExplorer(
     );
   }
   function reset() {
+    clearTimeout(timer);
     query.value = '';
     entity.value = '';
     status.value = '';
     rule.value = '';
     change.value = '';
     scope = null;
+    branchRoot = null;
     only.checked = false;
     limit = 100;
     render();
@@ -330,6 +342,7 @@ export function mountExplorer(
     view.onclick = () => {
       reset();
       scope = catalog.descendants(id);
+      branchRoot = id;
       only.checked = true;
       render();
       focus(new Set(matches.map((r) => r.id)));
@@ -384,6 +397,56 @@ export function mountExplorer(
   render();
   return {
     reset,
+    capture() {
+      return {
+        query: query.value,
+        entity: entity.value,
+        status: status.value,
+        rule: rule.value,
+        change: change.value,
+        baseline: baseline.value,
+        branchRoot,
+        only: only.checked,
+      };
+    },
+    validateState(state) {
+      for (const [input, value] of [
+        [entity, state.entity],
+        [status, state.status],
+        [rule, state.rule],
+        [change, state.change],
+        [baseline, state.baseline],
+      ])
+        if (![...input.options].some((option) => option.value === value))
+          throw new Error(
+            'A saved filter or comparison is no longer available.'
+          );
+      if (state.branchRoot !== null && !catalog.records.has(state.branchRoot))
+        throw new Error('The saved spatial branch is no longer available.');
+      if (state.baseline)
+        visualComparison(
+          history.find((r) => r.analysisId === state.baseline),
+          result
+        );
+      if (state.change && !state.baseline)
+        throw new Error('A comparison filter requires its earlier analysis.');
+    },
+    restore(state) {
+      this.validateState(state);
+      clearTimeout(timer);
+      baseline.value = state.baseline;
+      baseline.onchange();
+      query.value = state.query;
+      entity.value = state.entity;
+      status.value = state.status;
+      rule.value = state.rule;
+      change.value = state.change;
+      branchRoot = state.branchRoot;
+      scope = branchRoot === null ? null : catalog.descendants(branchRoot);
+      only.checked = state.only;
+      limit = 100;
+      render();
+    },
     resetAll() {
       selected = undefined;
       baseline.value = '';

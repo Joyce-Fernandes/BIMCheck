@@ -106,6 +106,24 @@
       </aside>
       <section class="viewport-panel">
         <div class="viewer-tools">
+          <button
+            class="button"
+            id="toggle-measure"
+            aria-expanded="false"
+            aria-controls="measurement-panel"
+            disabled
+          >
+            ↔ Measure
+          </button>
+          <button
+            class="button"
+            id="toggle-cuts"
+            aria-expanded="false"
+            aria-controls="section-cuts"
+            disabled
+          >
+            ✂ Section cut
+          </button>
           <button class="button" id="viewer-pdf">Review report / PDF</button>
           <button id="reset-view" class="button" disabled>Reset view</button
           ><button
@@ -125,6 +143,18 @@
           >
         </div>
         <div id="viewport">
+          <section
+            id="measurement-panel"
+            class="cut-overlay"
+            aria-label="Measurement controls"
+            hidden
+          ></section>
+          <section
+            id="section-cuts"
+            class="cut-overlay"
+            aria-label="Section cut controls"
+            hidden
+          ></section>
           <div id="message" role="status" aria-live="polite">
             Loading the saved IFC…
           </div>
@@ -150,6 +180,18 @@
           Select an element to inspect its data.
         </div>
       </aside>
+      <details id="saved-views" class="model-table-shell">
+        <summary>Saved views &amp; reusable filters</summary>
+        <p>Available after the model loads.</p>
+      </details>
+      <details id="review-backup" class="model-table-shell">
+        <summary>Save &amp; restore review</summary>
+        <p>Available after the model loads.</p>
+      </details>
+      <details id="model-table" class="model-table-shell">
+        <summary>Element data &amp; JSON export</summary>
+        <p>Available after the model loads.</p>
+      </details>
     </main>
     <script type="module" src="viewer.js"></script>
   </body>
