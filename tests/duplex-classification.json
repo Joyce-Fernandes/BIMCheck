@@ -1,0 +1,12 @@
+{
+  "models": [
+    {
+      "id": "duplex-classification-independent",
+      "file": "../.local/real-models/Duplex_A_20110907.ifc",
+      "kind": "real-export",
+      "source": "BSI (2020) Duplex Apartment Test Files; CC BY 4.0; commit 9246c02f479e39f928ce11545f89c9b53023a932. Independent STEP inspection: 1 IFCWALL + 56 IFCWALLSTANDARDCASE; zero IFCRELASSOCIATESCLASSIFICATION.",
+      "rules": { "material": false, "classification": true, "fireRating": false },
+      "expected": { "checkedWalls": 57, "issues": 57, "status": "issues" }
+    }
+  ]
+}

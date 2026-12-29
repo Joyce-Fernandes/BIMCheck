@@ -6,6 +6,7 @@
 .file .button{margin-top:12px;max-width:100%}
 .heading>div{min-width:0}
 .report-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.nav{height:auto;min-height:84px;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}.nav>.button{white-space:nowrap}
 .table-wrap table{min-width:650px}
 .table-wrap td:last-child,.table-wrap th:last-child{width:140px;white-space:nowrap}
 .delivery-review a.button{display:table;margin:10px 0 0;white-space:nowrap}

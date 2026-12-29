@@ -239,3 +239,6 @@ docker-compose.override.yml
 
 # Generated BCF test exports
 tests/bcf-output/
+
+# Local model-quality reports (may contain private model diagnostics)
+output/quality/

@@ -84,12 +84,21 @@ describe('IFC inspector', () => {
     cy.get('#saved-views summary').click();
     cy.get('#saved-view-name').type('Wall review');
     cy.get('#save-view').should('be.enabled').click();
-    cy.get('#saved-view-list').invoke('val').as('savedViewId');
+    cy.get('#saved-view-feedback').should('contain', 'Saved “Wall review”');
+    // Keep the saved ID: a query alias would re-read the empty select after reload.
+    cy.get('#saved-view-list')
+      .invoke('val')
+      .should('not.be.empty')
+      .as('savedViewId', { type: 'static' });
     cy.reload();
     cy.get('#reset-view').should('be.enabled').click();
     cy.get('#saved-views summary').click();
-    cy.get('@savedViewId').then((id) => cy.get('#saved-view-list').select(id));
-    cy.get('#load-view').click();
+    cy.get('@savedViewId').then((id) => {
+      cy.get('#saved-view-list').should('be.enabled').select(id);
+      cy.get('#saved-view-list').should('have.value', id);
+    });
+    cy.get('#load-view').should('be.enabled').click();
+    cy.get('#saved-view-feedback').should('contain', 'Applied “Wall review”');
     cy.get('#element-id').should('have.value', '2');
     cy.get('#filter-status').should('have.value', 'Failed');
     cy.get('#filter-only').should('be.checked');

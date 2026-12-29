@@ -1,0 +1,36 @@
+name: Beta feedback
+description: Report a model review problem or usability difficulty.
+title: "[Beta]: "
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you for testing BIMCheck. Issues are public: do not attach confidential IFCs, personal data or private project screenshots. A small shareable example is helpful but optional."
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the page, selected checks and action that triggered the problem.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, version and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: model
+    attributes:
+      label: Model details
+      description: File size, IFC schema, authoring tool/version and discipline, if known. No model upload is required.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional evidence
+      description: Error text, redacted screenshots or a public sample you have permission to share.

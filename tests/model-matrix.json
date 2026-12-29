@@ -1,0 +1,8 @@
+{
+  "models": [
+    { "id": "missing-material", "file": "../src/examples/problematic_example.ifc", "kind": "fixture", "source": "BIMCheck minimal IFC4 example", "expected": { "totalElements": 1, "checkedWalls": 1, "issues": 1 } },
+    { "id": "direct-material", "file": "../src/examples/valid_example.ifc", "kind": "fixture", "source": "BIMCheck minimal IFC4 example", "expected": { "totalElements": 1, "checkedWalls": 1, "issues": 0 } },
+    { "id": "inherited-material", "file": "../src/examples/residential_project.ifc", "kind": "fixture", "source": "BIMCheck minimal IFC4 example", "expected": { "totalElements": 1, "checkedWalls": 1, "issues": 0 } },
+    { "id": "geometry-review", "file": "../src/examples/geometry_review.ifc", "kind": "fixture", "source": "BIMCheck two-wall example", "expected": { "totalElements": 2, "checkedWalls": 2, "issues": 1 } }
+  ]
+}

@@ -7,6 +7,7 @@ module.exports = defineConfig({
     specPattern: [
       'cypress/e2e/inspector.cy.js',
       'cypress/e2e/construction.cy.js',
+      'cypress/e2e/beta-stability.cy.js',
     ],
     defaultCommandTimeout: 20000,
   },

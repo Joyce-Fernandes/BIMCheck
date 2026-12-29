@@ -132,6 +132,8 @@ The app uses **web-ifc**, **Three.js** and **SheetJS**. Detailed properties are 
 
 Start with the real-data suites:
 
+Use `npm run test:quality` to run all maintained Node suites plus the sample-model matrix. GitHub Actions and Netlify use the same command; browser tests remain a separate check.
+
 ```sh
 npm run test:real
 npm run test:inspector
@@ -155,6 +157,8 @@ Some legacy Jest/Cypress tests describe the earlier simulated application. Do no
 Netlify publishes `src/` after the checks configured in `netlify.toml`. The `npm run build` and `npm run deploy` scripts are placeholders; they do not publish the site themselves.
 
 ## Feedback and contributions
+
+Use the **Beta feedback** GitHub issue form to describe a problem. The [beta quality guide](docs/beta-quality.md) explains how to reproduce the model test matrix, record real-model evidence and distinguish verified results from untested cases. Run `npm run test:matrix` for the committed sample-model checks; reports are saved locally under `output/quality/`.
 
 [Open a GitHub issue](https://github.com/Joyce-Fernandes/BIMCheck/issues) with what you expected, what happened, reproduction steps, browser, IFC size and authoring tool/version when known. Screenshots and a shareable minimal sample help. Do not upload confidential project models or personal information to public issues.
 

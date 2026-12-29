@@ -34,7 +34,11 @@
     "test:inspector": "node tests/inspector.cjs",
     "test:data": "node --test tests/model-data.cjs tests/inspector.cjs",
     "test:e2e:inspector": "cypress run --config-file cypress/inspector.config.cjs",
-    "test:construction": "node tests/construction-workflow.cjs"
+    "test:construction": "node tests/construction-workflow.cjs",
+    "test:matrix": "node scripts/model-matrix.cjs",
+    "test:matrix-runner": "node --test tests/model-matrix-runner.cjs",
+    "test:quality": "node scripts/quality-check.cjs",
+    "test:browser": "node scripts/browser-check.cjs"
   },
   "keywords": [
     "bim",
